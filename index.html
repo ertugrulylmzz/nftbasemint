@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Farcaster Base NFT Mint</title>
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.9.0/dist/ethers.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tailwindcss-jit-cdn"></script>
+</head>
+<body class="bg-slate-50 p-6 font-sans">
+  <div class="max-w-2xl mx-auto bg-white p-6 rounded-2xl shadow-sm">
+    <h1 class="text-2xl font-semibold mb-4">Farcaster Base NFT Mint</h1>
+
+    <div>
+      <label class="block mb-2">Select Image:</label>
+      <input type="file" id="imageFile" accept="image/*" class="mb-4">
+    </div>
+
+    <button id="mintBtn" class="px-4 py-2 bg-blue-500 text-white rounded-2xl mb-4">Mint NFT on Base</button>
+
+    <div id="log" class="text-sm text-slate-600 max-h-40 overflow-y-auto"></div>
+    <div id="txLink" class="mt-4"></div>
+  </div>
+
+  <script>
+    const mintBtn = document.getElementById('mintBtn');
+    const imageInput = document.getElementById('imageFile');
+    const logDiv = document.getElementById('log');
+    const txLinkDiv = document.getElementById('txLink');
+
+    const addLog = msg => {
+      logDiv.innerHTML += `<div>• ${msg}</div>`;
+    };
+
+    const uploadToIPFS = async (file) => {
+      // Burada gerçek IPFS upload ekleyebilirsiniz (NFT.Storage veya Pinata)
+      addLog('Uploading file to IPFS...');
+      return 'ipfs://QmFakeIPFSHash'; // placeholder
+    };
+
+    const mintNFT = async () => {
+      const file = imageInput.files[0];
+      if (!file) {
+        alert('Please select an image!');
+        return;
+      }
+
+      addLog('Starting mint process...');
+      const metadataURI = await uploadToIPFS(file);
+
+      if (!window.ethereum) {
+        alert('MetaMask veya başka bir Web3 cüzdanı bulunamadı!');
+        return;
+      }
+
+      const provider = new ethers.BrowserProvider(window.ethereum);
+      await provider.send("eth_requestAccounts", []);
+      const signer = await provider.getSigner();
+
+      const contractAddress = '0x03c4738ee98ae44591e1a4a4f3cab6641d95dd9a'; // Base mainnet ERC721
+      const abi = [
+        "function safeMint(address to, string memory uri) public returns (uint256)"
+      ];
+      const nftContract = new ethers.Contract(contractAddress, abi, signer);
+
+      try {
+        addLog('Sending mint transaction...');
+        const tx = await nftContract.safeMint(await signer.getAddress(), metadataURI);
+        addLog('Transaction sent, waiting confirmation...');
+        const receipt = await tx.wait();
+        addLog(`NFT minted! Tx: ${receipt.transactionHash}`);
+        txLinkDiv.innerHTML = `<a href="https://basescan.org/tx/${receipt.transactionHash}" target="_blank" class="text-blue-600 underline">View on BaseScan</a>`;
+
+        // Farcaster cast placeholder
+        addLog('Sharing cast on Farcaster... (simulated)');
+      } catch (err) {
+        addLog('Mint failed: ' + err.message);
+      }
+    };
+
+    mintBtn.addEventListener('click', mintNFT);
+  </script>
+</body>
+</html>
